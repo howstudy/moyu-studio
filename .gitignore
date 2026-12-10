@@ -1,0 +1,26 @@
+# 真实书稿与工作数据，绝不入库
+.snapshots/
+.workbuddy/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# 临时验证产物
+.tmpcheck/
+.tmp_*.js
+.tmp_*.txt
+*.tmp
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~
+.vscode/
+.idea/
