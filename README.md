@@ -8,7 +8,7 @@
 
 一分钟看墨语：稿纸编辑、作品设定、方格作文卡、技能市场、书架随手锁、手写字体、有声书、自动快照与导出。纯音乐，无旁白。
 
-<video src="[墨语宣传片.mp4](https://github.com/user-attachments/assets/63554171-f9e0-428b-aa78-5efc1bd6bc53)" controls width="100%" style="max-width:960px"></video>
+https://github.com/user-attachments/assets/63554171-f9e0-428b-aa78-5efc1bd6bc53
 
 
 
