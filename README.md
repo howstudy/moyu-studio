@@ -4,6 +4,14 @@
 
 > 项目代码采用 **GPL-3.0**。你用它写出来的小说、作文、剧本，版权始终归你自己——GPL 约束的是软件本身，不是你的作品。详见 [LICENSE](LICENSE) 与 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
+## 宣传片
+
+一分钟看墨语：稿纸编辑、作品设定、方格作文卡、技能市场、书架随手锁、手写字体、有声书、自动快照与导出。纯音乐，无旁白。
+
+<video src="墨语宣传片.mp4" controls width="100%" style="max-width:960px"></video>
+
+如果你的浏览器无法显示上面的播放器，可以[下载宣传片（MP4，约 6.4 MB）](墨语宣传片.mp4)离线观看。
+
 ## 功能
 
 - **多文体**：小说、剧本、诗歌、议论文、散文、作文。每种文体有自己的篇幅档位、写作设定模板和提示词。
@@ -93,9 +101,11 @@ pip install edge-tts
 index.html          前端全部逻辑、样式与模板（单文件）
 server.py           本地静态服务 + Ollama 反向代理 + 快照 API + TTS 任务
 启动写作台.bat       Windows 启动脚本
+README.md           本说明
 LICENSE             GPL-3.0 全文
 THIRD_PARTY_NOTICES.md  第三方组件与字体许可
 PRIVACY.md          隐私说明
+墨语宣传片.mp4       项目演示视频（约 6.4 MB）
 ```
 
 ## 许可
