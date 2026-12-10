@@ -10,7 +10,7 @@
 
 <video src="墨语宣传片.mp4" controls width="100%" style="max-width:960px"></video>
 
-如果你的浏览器无法显示上面的播放器，可以[下载宣传片（MP4，约 6.4 MB）](墨语宣传片.mp4)离线观看。
+
 
 ## 功能
 
