@@ -105,7 +105,6 @@ README.md           本说明
 LICENSE             GPL-3.0 全文
 THIRD_PARTY_NOTICES.md  第三方组件与字体许可
 PRIVACY.md          隐私说明
-墨语宣传片.mp4       项目演示视频（约 6.4 MB）
 ```
 
 ## 许可
