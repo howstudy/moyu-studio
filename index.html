@@ -893,6 +893,21 @@
   .lock-err{min-height:17px;margin-top:2px;font-size:11.5px;line-height:1.5;color:#B4453A}
   .lock-note{font-size:11.5px;line-height:1.75;color:var(--ink-3)}
   body[data-theme="dark"] .lock-err{color:#E08A7C}
+  /* 换一本书：忘记密码时的逃生口 */
+  .lock-books{display:flex;flex-direction:column;gap:10px}
+  .lock-books[hidden],.lock-form[hidden]{display:none}
+  .lock-books-tip{font-size:12px;line-height:1.6;color:var(--ink-2);margin:0}
+  .lock-books-list{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto}
+  .lock-book-row{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;
+    padding:10px 12px;border:1px solid var(--line-2);border-radius:3px;
+    background:var(--card);color:var(--ink);cursor:pointer;text-align:left;
+    transition:border-color .2s ease;
+  }
+  .lock-book-row:hover{border-color:var(--accent)}
+  .lock-book-row .lb-t{font-size:13px}
+  .lock-book-row .lb-s{font-size:11px;color:var(--ink-3);white-space:nowrap}
+  .lock-books-empty{font-size:12px;line-height:1.7;color:var(--ink-3);margin:0}
 
   .bsec + .bsec{margin-top:25px;padding-top:22px;border-top:1px solid var(--line)}
   .bsec-h{display:flex;align-items:baseline;gap:9px;margin-bottom:12px}
@@ -2155,7 +2170,7 @@
       </div>
     </div>
     <div class="sheet-body">
-      <div class="lock-form">
+      <div class="lock-form" id="lockForm">
         <label class="lock-lbl" for="lockPwd" id="lockLbl1">密码</label>
         <input class="lock-in" id="lockPwd" type="password" autocomplete="off" spellcheck="false" />
         <label class="lock-lbl" for="lockPwd2" id="lockLbl2">再输一遍</label>
@@ -2165,10 +2180,16 @@
         <p class="lock-err" id="lockErr"></p>
         <p class="lock-note" id="lockNote"></p>
       </div>
+      <div class="lock-books" id="lockBooks" hidden>
+        <p class="lock-books-tip">选一本没加密的书接着写；实在打不开这本，也可以新建一本。</p>
+        <div class="lock-books-list" id="lockBooksList"></div>
+      </div>
     </div>
     <div class="sheet-foot">
       <span class="hint" id="lockFoot"></span>
       <span class="sp"></span>
+      <button class="btn-plain" id="lockSwitch" type="button" hidden>换一本书</button>
+      <button class="btn-plain" id="lockNew" type="button" hidden>新建空白作品</button>
       <button class="btn-plain" id="lockAlt" type="button" hidden>取消密码</button>
       <button class="btn-plain" id="lockCancel" type="button">取消</button>
       <button class="btn-solid" id="lockOk" type="button">解锁</button>
@@ -2332,6 +2353,11 @@ const el = {
   lockOk: document.getElementById('lockOk'),
   lockCancel: document.getElementById('lockCancel'),
   lockAlt: document.getElementById('lockAlt'),
+  lockForm: document.getElementById('lockForm'),
+  lockBooks: document.getElementById('lockBooks'),
+  lockBooksList: document.getElementById('lockBooksList'),
+  lockSwitch: document.getElementById('lockSwitch'),
+  lockNew: document.getElementById('lockNew'),
   bibleBtn: document.getElementById('btnBible'),
   bibleSum: document.getElementById('bibleSum'),
   bibleModal: document.getElementById('bibleModal'),
@@ -3596,18 +3622,56 @@ function checkPwd(lock, pwd){
 }
 function bookLocked(b){ return !!(b && b.lock) && !UNLOCKED.has(b.id); }
 const LOCK_WARN = '密码只防随手翻看：正文仍以明文存在本机浏览器里，清除站点数据就能绕过，也没有找回入口。';
+/* 密码页的「换一本书」：只列当前这本之外、没加密或已解锁的书，避免换过去又被拦 */
+function renderLockBooks(){
+  const list = el.lockBooksList; if (!list) return;
+  list.innerHTML = '';
+  const avail = S.books.filter(b => b && b.id !== S.bookId && !bookLocked(b))
+                       .sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  if (!avail.length){
+    const p = document.createElement('p');
+    p.className = 'lock-books-empty';
+    p.textContent = '现在没有能直接打开的书。可以新建一本空白作品先写。';
+    list.appendChild(p);
+    return;
+  }
+  avail.forEach(b => {
+    const row = document.createElement('button');
+    row.type = 'button'; row.className = 'lock-book-row';
+    row.innerHTML = '<span class="lb-t"></span><span class="lb-s"></span>';
+    row.querySelector('.lb-t').textContent = b.title || '未命名作品';
+    row.querySelector('.lb-s').textContent = bookForm(b).name;
+    row.onclick = () => { if (lockDlg) lockDlg.finish({ ok: false, switchTo: b.id }); };
+    list.appendChild(row);
+  });
+}
 
 /* 一个弹窗三种用法：unlock（输密码）、set（设/改密码）、manage（改还是取消） */
 let lockDlg = null;
 function lockDialog(o){
   return new Promise(resolve => {
     const set = o.mode === 'set', manage = o.mode === 'manage';
-    const d = { mode: o.mode, hard: !!o.hard };
+    const d = { mode: o.mode, hard: !!o.hard, view: 'form' };
     d.finish = (res) => {
       if (lockDlg !== d) return;
       lockDlg = null;
       el.lockModal.classList.remove('open', 'hard');
+      el.lockForm.hidden = false; el.lockBooks.hidden = true; el.lockOk.hidden = false;
+      el.lockSwitch.textContent = '换一本书';
       resolve(res);
+    };
+    d.showBooks = () => {
+      d.view = 'books';
+      renderLockBooks();
+      el.lockForm.hidden = true; el.lockBooks.hidden = false; el.lockOk.hidden = true;
+      el.lockSwitch.textContent = '返回输密码';
+      el.lockErr.textContent = '';
+    };
+    d.showForm = () => {
+      d.view = 'form';
+      el.lockForm.hidden = false; el.lockBooks.hidden = true; el.lockOk.hidden = false;
+      el.lockSwitch.textContent = '换一本书';
+      setTimeout(() => el.lockPwd.focus(), 30);
     };
     lockDlg = d;
     el.lockH.textContent = o.title || '这本书已加密';
@@ -3615,6 +3679,8 @@ function lockDialog(o){
     el.lockNote.textContent = o.note || '';
     el.lockErr.textContent = o.err || '';
     el.lockPwd.value = ''; el.lockPwd2.value = '';
+    d.view = 'form';
+    el.lockForm.hidden = false; el.lockBooks.hidden = true; el.lockOk.hidden = false;
     el.lockHintIn.value = o.hint || '';
     el.lockLbl1.textContent = set ? '新密码（至少 4 位）' : '密码';
     [el.lockLbl1, el.lockPwd].forEach(n => { n.hidden = manage; });
@@ -3622,6 +3688,11 @@ function lockDialog(o){
     el.lockCancel.hidden = !!o.hard;
     el.lockAlt.hidden = !o.alt;
     if (o.alt) el.lockAlt.textContent = o.alt;
+    // 换书/新建只在「解锁」场景给出路；设密码、改密码时没有意义
+    const canSwitch = !set && !manage && o.switch !== false;
+    el.lockSwitch.hidden = !canSwitch;
+    el.lockNew.hidden = !canSwitch;
+    d.canSwitch = canSwitch;
     el.lockOk.textContent = o.ok || (set ? '保存' : '解锁');
     el.lockModal.classList.add('open');
     el.lockModal.classList.toggle('hard', !!o.hard);
@@ -3630,6 +3701,7 @@ function lockDialog(o){
 }
 function lockSubmit(){
   const d = lockDlg; if (!d) return;
+  if (d.view === 'books') return;   // 书单视图下不校验密码
   if (d.mode === 'manage'){ d.finish({ ok: true }); return; }
   const p = el.lockPwd.value;
   if (d.mode === 'set'){
@@ -3654,6 +3726,14 @@ async function requireUnlock(b, hard){
       note: b.lock.hint ? '密码提示：' + b.lock.hint : '',
       err: err
     });
+    // 忘记密码：换一本没锁的书接着写，或新建一本
+    if (r.switchTo){
+      const t = S.books.find(x => x.id === r.switchTo);
+      // 目标已确认无锁，openBook 里的 requireUnlock 会直接放行；顺带完成 flush / 换纸 / 提示
+      if (t) openBook(t.id);
+      return false;
+    }
+    if (r.newBook){ addBook(); return false; }
     if (!r.ok) return false;
     let ok = false;
     try { ok = await checkPwd(b.lock, r.pwd); }
@@ -8553,6 +8633,11 @@ let statTimer = null;
 el.lockOk.addEventListener('click', lockSubmit);
 el.lockCancel.addEventListener('click', () => { if (lockDlg && !lockDlg.hard) lockDlg.finish({ ok: false }); });
 el.lockAlt.addEventListener('click', () => { if (lockDlg) lockDlg.finish({ ok: true, alt: true }); });
+el.lockSwitch.addEventListener('click', () => {
+  if (!lockDlg || !lockDlg.canSwitch) return;
+  if (lockDlg.view === 'books') lockDlg.showForm(); else lockDlg.showBooks();
+});
+el.lockNew.addEventListener('click', () => { if (lockDlg && lockDlg.canSwitch) lockDlg.finish({ ok: false, newBook: true }); });
 [el.lockPwd, el.lockPwd2, el.lockHintIn].forEach(inp => {
   inp.addEventListener('keydown', (e) => {
     if (e.key === 'Enter'){ e.preventDefault(); lockSubmit(); }
@@ -8921,6 +9006,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape'){
     if (TTS.on){ ttsStop(); return; }
     if (el.lockModal.classList.contains('open')){
+      if (lockDlg && lockDlg.view === 'books'){ lockDlg.showForm(); return; }
       if (lockDlg && !lockDlg.hard) lockDlg.finish({ ok: false });
       return;
     }
